@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Alien Wear: Cinematic Hub</title>
+  <style>
+    /* Reset & base */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #000;
+      color: #0f0;
+      font-family: 'Orbitron', sans-serif;
+      text-align: center;
+      padding: 2rem;
+    }
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+    }
+
+    /* Video preview */
+    #preview {
+      width: 80%;
+      max-width: 800px;
+      margin-bottom: 1rem;
+      filter: contrast(1.3) brightness(0.85) sepia(0.15);
+      border: 4px solid #0f0;
+      border-radius: 8px;
+    }
+
+    /* Render button */
+    #renderBtn {
+      background: #0f0;
+      color: #000;
+      border: none;
+      padding: 0.8rem 1.2rem;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 1rem;
+      transition: transform 0.2s ease;
+    }
+    #renderBtn:hover {
+      transform: scale(1.05);
+    }
+
+    /* Status & snippets */
+    #status {
+      margin-bottom: 2rem;
+      font-size: 1rem;
+    }
+    pre {
+      text-align: left;
+      background: rgba(15, 15, 15, 0.9);
+      color: #0f0;
+      padding: 1rem;
+      border-radius: 4px;
+      overflow-x: auto;
+      margin-bottom: 2rem;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Alien Wear • Render Hub</h1>
+
+  <!-- Cinematic Preview -->
+  <video id="preview" controls>
+    <source src="assets/techwear_activation.mp4" type="video/mp4" />
+    Your browser does not support the video tag.
+  </video>
+
+  <!-- Trigger Button -->
+  <div>
+    <button id="renderBtn">Generate Cinematic Video</button>
+    <p id="status"></p>
+  </div>
+
+  <script>
+    // JSON2Video API payload with LUT + cinematic filters
+    const payload = {
+      width: 1080,
+      height: 1920,
+      quality: "high",
+      scenes: [
+        {
+          duration: 10,
+          "background-video": "https://yourdomain.com/assets/techwear_activation.mp4",
+          elements: [
+            {
+              type: "filters",
+              filters: [
+                { type: "lut", src: "https://yourdomain.com/assets/cinematic.cube" },
+                { type: "vignette", strength: 0.6 },
+                { type: "colorOverlay", color: "#001122", opacity: 0.2 }
+              ]
+            },
+            {
+              type: "text",
+              text: "ALIEN WEAR: ACTIVATION",
+              style: "bold",
+              settings: {
+                color: "#00FF00",
+                "font-size": "8vw",
+                "text-align": "center"
+              },
+              animation: { type: "fade-in", duration: 2 }
+            }
+          ]
+        }
+      ]
+    };
+
+    // Call JSON2Video directly from the browser
+    async function renderVideo() {
+      const statusEl = document.getElementById("status");
+      statusEl.textContent = "Rendering…";
+
+      try {
+        const res = await fetch("https://api.json2video.com/v2/movies", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer YOUR_API_KEY"
+          },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        statusEl.innerHTML = `Video ready: <a href="${json.url}" target="_blank">View it here</a>`;
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "Render failed. Check console for details.";
+      }
+    }
+
+    document.getElementById("renderBtn")
+            .addEventListener("click", renderVideo);
+  </script>
+
+  <!-- Reference: Node.js Proxy Server (for CORS or api-key security) -->
+  <pre>
+  // server/app.js
+  require("dotenv").config();
+  const express = require("express");
+  const fetch = require("node-fetch");
+  const app = express();
+  app.use(express.json());
+  app.use(express.static("public"));
+
+  app.post("/api/render", async (req, res) => {
+    try {
+      const response = await fetch("https://api.json2video.com/v2/movies", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.JSON2VIDEO_API_KEY}`
+        },
+        body: JSON.stringify(req.body)
+      });
+      res.json(await response.json());
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  app.listen(process.env.PORT || 4000);
+  </pre>
+
+  <!-- Reference: Python Batch Render Script -->
+  <pre>
+  # scripts/render.py
+  import os
+  import requests
+
+  API_URL = "https://api.json2video.com/v2/movies"
+  API_KEY = os.getenv("JSON2VIDEO_API_KEY")
+
+  payload = { /* same JSON as above */ }
+
+  resp = requests.post(
+      API_URL,
+      headers={
+        "Authorization": f"Bearer {API_KEY}",
+        "Content-Type": "application/json"
+      },
+      json=payload
+  )
+  print("Video URL:", resp.json().get("url"))
+  </pre>
+</body>
+</html>
